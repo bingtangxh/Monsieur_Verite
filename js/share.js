@@ -9,38 +9,6 @@
     // Variable to store the ShareOperation object
     var shareOperation = null;
 
-    // Variable to store the visibility of the Extended Sharing section
-    var extendedSharingCollapsed = true;
-
-    // Variable to store the custom format string
-    var customFormatName = "http://schema.org/Book";
-
-    /// <summary>
-    /// Helper function to display received sharing content
-    /// </summary>
-    /// <param name="type">
-    /// The type of content received
-    /// </param>
-    /// <param name="value">
-    /// The value of the content
-    /// </param>
-    function displayContent(label, content, preformatted) {
-        var labelNode = document.createElement("strong");
-        labelNode.innerText = label;
-
-        document.getElementById("contentValue").appendChild(labelNode);
-
-        if (preformatted) {
-            var pre = document.createElement("pre");
-            pre.innerHTML = toStaticHTML(content);
-            document.getElementById("contentValue").appendChild(pre);
-        }
-        else {
-            document.getElementById("contentValue").appendChild(document.createTextNode(content));
-        }
-        document.getElementById("contentValue").appendChild(document.createElement("br"));
-    }
-
     /// <summary>
     /// Handler executed on activation of the target
     /// </summary>
@@ -66,229 +34,60 @@
     /// outside the activation handler
     /// </summary>
     function shareReady(eventArgs) {
-        document.getElementById("title").innerText = shareOperation.data.properties.title;
-        document.getElementById("description").innerText = shareOperation.data.properties.description;
-        // If this app was activated via a QuickLink, display the QuickLinkId
-        if (shareOperation.quickLinkId !== "") {
-            document.getElementById("selectedQuickLinkId").innerText = shareOperation.quickLinkId;
-            document.getElementById("quickLinkArea").className = "hidden";
-        }
-        // Display a thumbnail if available
-        if (shareOperation.data.properties.thumbnail) {
-            shareOperation.data.properties.thumbnail.openReadAsync().done(function (thumbnailStream) {
-                document.getElementById("thumbnailImage").src = URL.createObjectURL(thumbnailStream, { oneTimeOnly: true });
-                document.getElementById("thumbnailArea").className = "unhidden";
-            });
-        }
-        // Display the data received based on data type
-        if (shareOperation.data.contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.text)) {
-            shareOperation.data.getTextAsync().done(function (text) {
-                displayContent("文本：", text, false);
-            });
-        }
-        if (shareOperation.data.contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.uri)) {
-            shareOperation.data.getUriAsync().done(function (uri) {
-                displayContent("Uri: ", uri.rawUri, false);
-            });
-        }
-        if (shareOperation.data.contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.storageItems)) {
-            shareOperation.data.getStorageItemsAsync().done(function (storageItems) {
-                var fileList = "";
-                for (var i = 0; i < storageItems.size; i++) {
-                    fileList += storageItems.getAt(i).name;
-                    if (i < storageItems.size - 1) {
-                        fileList += ", ";
-                    }
-                }
-                displayContent("存储项目：", fileList, false);
-            });
+        var targetFileName;
+        var imageFormat;
+        try {
+            imageFormat = ScreenshotFileNames.getImageFormat();
+            targetFileName = ScreenshotFileNames.format(ScreenshotFileNames.getTemplate(), new Date(), imageFormat);
+        } catch (error) {
+            finishShare("失败 Failed: " + error.message, true);
+            return;
         }
         if (shareOperation.data.contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.bitmap)) {
-            shareOperation.data.getBitmapAsync().done(function (bitmapStreamReference) {
-                bitmapStreamReference.openReadAsync().done(function (bitmapStream) {
-                    if (bitmapStream) {
-                        document.getElementById("imageHolder").src = URL.createObjectURL(bitmapStream, { oneTimeOnly: true });
-                        document.getElementById("imageArea").className = "unhidden";
-                        saveStreamToPicturesLibrary(bitmapStream, "Monsieur Verite", getNowFormatDateTime() + ".png").then(function (result) {
-                            if (result === true) {
-                                // reportCompleted();
-                            } else {
-                                // reportError('保存失败 Save screenshot failed 尚在建设显示原因相关逻辑');
-                            }
-                        });
-                    }
-                });
-            });
-        }
-
-        if (shareOperation.data.contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.html)) {
-            shareOperation.data.getHtmlFormatAsync().done(function (htmlFormat) {
-                document.getElementById("htmlContentArea").className = "unhidden";
-
-                // Extract the HTML fragment from the HTML format
-                var htmlFragment = Windows.ApplicationModel.DataTransfer.HtmlFormatHelper.getStaticFragment(htmlFormat);
-
-                // Set the innerHTML of the iframe to the HTML fragment
-                var iFrame = document.getElementById("htmlContent");
-                iFrame.style.display = "";
-                iFrame.contentDocument.documentElement.innerHTML = htmlFragment;
-
-                // Now we loop through any images and use the resourceMap to map each image element's src
-                var images = iFrame.contentDocument.documentElement.getElementsByTagName("img");
-                if (images.length > 0) {
-                    shareOperation.data.getResourceMapAsync().done(function (resourceMap) {
-                        if (resourceMap.size > 0) {
-                            for (var i = 0, len = images.length; i < len; i++) {
-                                var streamReference = resourceMap[images[i].getAttribute("src")];
-                                if (streamReference) {
-                                    // Call a helper function to map the image element's src to a corresponding blob URL generated from the streamReference
-                                    setResourceMapURL(streamReference, images[i]);
-                                }
-                            }
-                        }
-                    });
+            shareOperation.data.getBitmapAsync().then(function (bitmapStreamReference) {
+                return bitmapStreamReference.openReadAsync();
+            }).then(function (bitmapStream) {
+                if (!bitmapStream) {
+                    throw new Error("Could not read the shared screenshot.");
                 }
+                return saveStreamToPicturesLibrary(bitmapStream, "Monsieur Verite", targetFileName, imageFormat);
+            }).done(function () {
+                finishShare("The screen shot has been saved to Monsieur Verite folder in the picture library.", false);
+            }, function (error) {
+                finishShare("Failed: " + (error && error.message ? error.message : "Please check the access privilege of picture library and the free space."), true);
             });
+        } else {
+            finishShare("Failed: There is no any bitmap in the shared data package.", true);
         }
 
-        if (shareOperation.data.contains(customFormatName)) {
-            shareOperation.data.getTextAsync(customFormatName).done(function (customFormatString) {
-                var customFormatObject = JSON.parse(customFormatString);
-                if (customFormatObject) {
-                    // This sample expects the custom format to be of type http://schema.org/Book
-                    if (customFormatObject.type === "http://schema.org/Book") {
-                        customFormatString = "Type: " + customFormatObject.type;
-                        if (customFormatObject.properties) {
-                            customFormatString += "\n图像：" + customFormatObject.properties.image
-                                                + "\n名称：" + customFormatObject.properties.name
-                                                + "\nBook 格式：" + customFormatObject.properties.bookFormat
-                                                + "\n作者：" + customFormatObject.properties.author
-                                                + "\n页数：" + customFormatObject.properties.numberOfPages
-                                                + "\n发布者：" + customFormatObject.properties.publisher
-                                                + "\n已发布的数据：" + customFormatObject.properties.datePublished
-                                                + "\nIn 语言：" + customFormatObject.properties.inLanguage
-                                                + "\nISBN: " + customFormatObject.properties.isbn;
-                        }
-                    }
-                }
-                displayContent("自定义数据：", customFormatString, true);
-            });
-        }
     }
 
-    /// <summary>
-    /// Sets the blob URL for an image element based on a reference to an image stream within a resource map
-    /// </summary>
-    function setResourceMapURL(streamReference, imageElement) {
-        if (streamReference) {
-            streamReference.openReadAsync().done(function (imageStream) {
-                if (imageStream) {
-                    imageElement.src = URL.createObjectURL(imageStream, { oneTimeOnly: true });
-                }
-            }, function (e) {
-                imageElement.alt = "Failed to load";
-            });
-        }
-    }
-
-    /// <summary>
-    /// Use to simulate that an extended share operation has started
-    /// </summary>
-    function reportStarted() {
-        shareOperation.reportStarted();
-    }
-
-    /// <summary>
-    /// Use to simulate that an extended share operation has retrieved the data
-    /// </summary>
-    function reportDataRetrieved() {
-        shareOperation.reportDataRetrieved();
-    }
-
-    /// <summary>
-    /// Use to simulate that an extended share operation has reached the status "submittedToBackgroundManager"
-    /// </summary>
-    function reportSubmittedBackgroundTask() {
-        shareOperation.reportSubmittedBackgroundTask();
-    }
-
-    /// <summary>
-    /// Submit for extended share operations. Can either report success or failure, and in case of success, can add a quicklink.
-    /// This does NOT take care of all the prerequisites (such as calling reportExtendedShareStatus(started)) before submitting.
-    /// </summary>
-    function reportError() {
-        var errorText = document.getElementById("extendedShareErrorMessage").value;
-        shareOperation.reportError(errorText);
-    }
-
-    /// <summary>
-    /// Call the reportCompleted API with the proper quicklink (if needed)
-    /// </summary>
-    function reportCompleted() {
-        var addQuickLink = document.getElementById("addQuickLink").checked;
-        if (addQuickLink) {
-            var el;
-            var quickLink = new Windows.ApplicationModel.DataTransfer.ShareTarget.QuickLink();
-
-            var quickLinkId = document.getElementById("quickLinkId").value;
-            if ((typeof quickLinkId !== "string") || (quickLinkId === "")) {
-                el = document.getElementById("quickLinkError");
-                el.className = "unhidden";
-                el.innerText = "Missing QuickLink ID";
-                return;
-            }
-            quickLink.id = quickLinkId;
-
-            var quickLinkTitle = document.getElementById("quickLinkTitle").value;
-            if ((typeof quickLinkTitle !== "string") || (quickLinkTitle === "")) {
-                el = document.getElementById("quickLinkError");
-                el.className = "unhidden";
-                el.innerText = "Missing QuickLink title";
-                return;
-            }
-            quickLink.title = quickLinkTitle;
-
-            // For quicklinks, the supported FileTypes and DataFormats are set independently from the manifest
-            var dataFormats = Windows.ApplicationModel.DataTransfer.StandardDataFormats;
-            quickLink.supportedFileTypes.replaceAll(["*"]);
-            quickLink.supportedDataFormats.replaceAll([dataFormats.text, dataFormats.uri, dataFormats.bitmap, dataFormats.storageItems, dataFormats.html, customFormatName]);
-
-            // Prepare the icon for a QuickLink
-            Windows.ApplicationModel.Package.current.installedLocation.getFileAsync("images\\user.png").done(function (iconFile) {
-                quickLink.thumbnail = Windows.Storage.Streams.RandomAccessStreamReference.createFromFile(iconFile);
-                shareOperation.reportCompleted(quickLink);
-            });
+    function finishShare(message, failed) {
+        // Submit the toast before reporting the result, which may dismiss this page.
+        showSaveToast(message, failed);
+        if (failed) {
+            shareOperation.reportError(message);
         } else {
             shareOperation.reportCompleted();
         }
     }
 
-    /// <summary>
-    /// Expand/collapse the Extended Sharing div
-    /// </summary>
-    function expandoClick() {
-        if (extendedSharingCollapsed) {
-            document.getElementById("extendedSharing").className = "unhidden";
-            // Set expando glyph to up arrow
-            document.getElementById("expandoGlyph").innerHTML = "&#57360;";
-            extendedSharingCollapsed = false;
-        } else {
-            document.getElementById("extendedSharing").className = "hidden";
-            // Set expando glyph to down arrow
-            document.getElementById("expandoGlyph").innerHTML = "&#57361;";
-            extendedSharingCollapsed = true;
-        }
-    }
+    function showSaveToast(message, failed) {
+        try {
+            var notifications = Windows.UI.Notifications;
+            var notifier = notifications.ToastNotificationManager.createToastNotifier();
+            if (notifier.setting !== notifications.NotificationSetting.enabled) {
+                return;
+            }
 
-    /// <summary>
-    /// Expand/collapse the QuickLink fields
-    /// </summary>
-    function addQuickLinkChanged() {
-        if (document.getElementById("addQuickLink").checked) {
-            quickLinkFields.className = "unhidden";
-        } else {
-            quickLinkFields.className = "hidden";
-            document.getElementById("quickLinkError").className = "hidden";
+            // ToastText02 is supported by Windows 8; use text nodes to escape messages.
+            var toastXml = notifications.ToastNotificationManager.getTemplateContent(notifications.ToastTemplateType.toastText02);
+            var textNodes = toastXml.getElementsByTagName("text");
+            textNodes.item(0).appendChild(toastXml.createTextNode(failed ? "Failed 失败" : "Success 成功"));
+            textNodes.item(1).appendChild(toastXml.createTextNode(message));
+            notifier.show(new notifications.ToastNotification(toastXml));
+        } catch (error) {
+            // Notification availability must not prevent reporting the save result.
         }
     }
 
@@ -296,18 +95,6 @@
     WinJS.Application.addEventListener("activated", activatedHandler, false);
     WinJS.Application.addEventListener("shareready", shareReady, false);
     WinJS.Application.start();
-
-    function initialize() {
-        document.getElementById("addQuickLink").addEventListener("change", /*@static_cast(EventListener)*/addQuickLinkChanged, false);
-        document.getElementById("reportCompleted").addEventListener("click", /*@static_cast(EventListener)*/reportCompleted, false);
-        document.getElementById("expandoClick").addEventListener("click", /*@static_cast(EventListener)*/expandoClick, false);
-        document.getElementById("reportStarted").addEventListener("click", /*@static_cast(EventListener)*/reportStarted, false);
-        document.getElementById("reportDataRetrieved").addEventListener("click", /*@static_cast(EventListener)*/reportDataRetrieved, false);
-        document.getElementById("reportSubmittedBackgroundTask").addEventListener("click", /*@static_cast(EventListener)*/reportSubmittedBackgroundTask, false);
-        document.getElementById("reportError").addEventListener("click", /*@static_cast(EventListener)*/reportError, false);
-    }
-
-    document.addEventListener("DOMContentLoaded", initialize, false);
 })();
 
 function saveFileToPicturesLibrary_old(stream, folderName, targetFileName) {
@@ -317,36 +104,55 @@ function saveFileToPicturesLibrary_old(stream, folderName, targetFileName) {
             return file.copyAsync(targetFolder, targetFileName, Windows.Storage.NameCollisionOption.replaceExisting);
         });
 }
-function saveStreamToPicturesLibrary(bitmapStream, folderName, targetFileName) {
+function saveStreamToPicturesLibrary(bitmapStream, folderName, targetFileName, imageFormat) {
+    var outputStream = null;
+    var decoder;
+    var pixels;
+    var imaging = Windows.Graphics.Imaging;
+    var alphaMode = imageFormat === "png" ? imaging.BitmapAlphaMode.straight : imaging.BitmapAlphaMode.ignore;
+    var encoderId = imageFormat === "jpg" ? imaging.BitmapEncoder.jpegEncoderId :
+        imageFormat === "bmp" ? imaging.BitmapEncoder.bmpEncoderId : imaging.BitmapEncoder.pngEncoderId;
     var picturesFolder = Windows.Storage.KnownFolders.picturesLibrary;
-    return picturesFolder.createFolderAsync(folderName, Windows.Storage.CreationCollisionOption.openIfExists).then(function (targetFolder) {
-        return targetFolder.createFileAsync(targetFileName, Windows.Storage.CreationCollisionOption.replaceExisting);
+    return imaging.BitmapDecoder.createAsync(bitmapStream).then(function (bitmapDecoder) {
+        decoder = bitmapDecoder;
+        return decoder.getPixelDataAsync(imaging.BitmapPixelFormat.bgra8, alphaMode,
+            new imaging.BitmapTransform(), imaging.ExifOrientationMode.respectExifOrientation,
+            imaging.ColorManagementMode.colorManageToSRgb);
+    }).then(function (pixelData) {
+        pixels = pixelData.detachPixelData();
+        return picturesFolder.createFolderAsync(folderName, Windows.Storage.CreationCollisionOption.openIfExists);
+    }).then(function (targetFolder) {
+        return targetFolder.createFileAsync(targetFileName, Windows.Storage.CreationCollisionOption.generateUniqueName);
     }).then(function (targetFile) {
-        return targetFile.openAsync(Windows.Storage.FileAccessMode.readWrite).then(function (outputStream) {
-            return Windows.Storage.Streams.RandomAccessStream.copyAsync(bitmapStream, outputStream).then(function () {
-                return outputStream.flushAsync();
-            }).then(function () {
-                bitmapStream.close();
+        return targetFile.openAsync(Windows.Storage.FileAccessMode.readWrite);
+    }).then(function (stream) {
+        outputStream = stream;
+        return imaging.BitmapEncoder.createAsync(encoderId, outputStream);
+    }).then(function (encoder) {
+        encoder.setPixelData(imaging.BitmapPixelFormat.bgra8, alphaMode,
+            decoder.orientedPixelWidth, decoder.orientedPixelHeight, decoder.dpiX, decoder.dpiY, pixels);
+        pixels = null;
+        return encoder.flushAsync();
+    }).then(function () {
+        return outputStream.flushAsync();
+    }).then(function (flushed) {
+        if (!flushed) {
+            throw new Error("Failed to write the screen shot to the disk.");
+        }
+    }).then(function () {
+        try {
+            outputStream.close();
+        } finally {
+            bitmapStream.close();
+        }
+    }, function (error) {
+        try {
+            if (outputStream) {
                 outputStream.close();
-                return true;
-            });
-        });
-    }).then(null, function (err) {
-        return false;
+            }
+        } finally {
+            bitmapStream.close();
+        }
+        throw error;
     });
-}
-function getNowFormatDateTime() {
-    var date = new Date(),
-    year = date.getFullYear(), // 获取完整的年份(4位)
-    month = date.getMonth() + 1, // 获取当前月份(0-11,0代表1月)
-    strDate = date.getDate(); // 获取当前日(1-31)
-    if (month < 10) month = '0' + month; // 如果月份是个位数，在前面补0
-    if (strDate < 10) strDate = '0' + strDate; // 如果日是个位数，在前面补0
-    hour = date.getHours();
-    minute = date.getMinutes();
-    second = date.getSeconds();
-    if (hour < 10) hour = '0' + hour;
-    if (minute < 10) minute = '0' + minute;
-    if (second < 10) second = '0' + second;
-    return year + '-' + month + '-' + strDate + '_' + hour + '_' + minute + '_' + second;
 }

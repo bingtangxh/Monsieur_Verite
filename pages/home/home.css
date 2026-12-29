@@ -1,15 +1,128 @@
 ﻿.homepage section[role=main] {
-    margin-left: 120px;
+    box-sizing: border-box;
+    padding: 0 40px 32px 120px;
+    overflow-y: auto;
+    display: -ms-flexbox;
+    -ms-flex-align: start;
+    display: flex;
+    align-items: flex-start;
+}
+
+.homepage .filenameSettings {
+    -ms-flex: 1 1 0px;
+    flex: 1 1 0px;
+    min-width: 0;
+    max-width: 720px;
+    word-wrap: break-word;
+}
+
+.homepage .usageInstructions {
+    -ms-flex: 1 1 0px;
+    flex: 1 1 0px;
+    min-width: 0;
+    max-width: 520px;
+    margin-left: 64px;
+    word-wrap: break-word;
+    line-height: 1.7;
+}
+
+.homepage .usageInstructions h2 {
+    line-height: normal;
+}
+
+.homepage .demoFlyout {
+    box-sizing: border-box;
+    width: 560px;
+    min-width: 0;
+    max-width: calc(100% - 40px);
+    max-height: calc(100% - 40px);
+    overflow-y: auto;
+}
+
+.homepage .demoVideoFrame {
+    position: relative;
+    height: 0;
+    padding-bottom: 75%;
+}
+
+.homepage .usageVideo {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    background-color: #000000;
+}
+
+.homepage #showDemo {
+    margin-top: 20px;
+    margin-bottom: 12px;
+}
+
+.homepage #demoStatus {
+    margin-bottom: 0;
+}
+
+.homepage #demoStatus:empty {
+    display: none;
+}
+
+.homepage .usageChinese {
+    margin-top: 32px;
+}
+
+.homepage .filenameSettings label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.homepage #filenameTemplate {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}
+
+.homepage .filenamePreview {
+    font-size: 18px;
+}
+
+.homepage .imageFormats {
+    margin: 20px 0;
+    padding: 12px 16px;
+    min-width: 0;
+}
+
+.homepage .imageFormats label {
+    margin: 8px 0;
+}
+
+.homepage .filenameError {
+    color: #FFE08A;
+}
+
+@media screen and (max-width: 1000px) {
+    .homepage section[role=main] {
+        display: block;
+    }
+
+    .homepage .usageInstructions {
+        max-width: 720px;
+        margin-top: 40px;
+        margin-left: 0;
+    }
 }
 
 @media screen and (-ms-view-state: snapped) {
     .homepage section[role=main] {
-        margin-left: 20px;
+        padding-left: 20px;
+        padding-right: 20px;
     }
 }
 
-@media screen and (-ms-view-state: portrait) {
+@media screen and (-ms-view-state: fullscreen-portrait) {
     .homepage section[role=main] {
-        margin-left: 100px;
+        padding-left: 100px;
     }
 }

@@ -1,8 +1,8 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/2010/manifest">
-  <Identity Name="BingtangXH.Monsieur-Verite" Version="1.0.0.3" Publisher="CN=BingtangXH" />
+  <Identity Name="BingtangXH.Monsieur-Verite" Version="1.1.0.6" Publisher="CN=BingtangXH" />
   <Properties>
-    <DisplayName>Monsieur_Verite</DisplayName>
+    <DisplayName>Monsieur Vérité</DisplayName>
     <PublisherDisplayName>BingtangXH</PublisherDisplayName>
     <Logo>storelogo.png</Logo>
   </Properties>
@@ -15,8 +15,8 @@
   </Resources>
   <Applications>
     <Application Id="App" StartPage="default.html">
-      <VisualElements DisplayName="Monsieur Verite" Logo="logo.png" SmallLogo="smalllogo.png" Description="获取你的屏幕截图并保存到本地" ForegroundText="light" BackgroundColor="#6A1422" ToastCapable="true">
-        <DefaultTile ShowName="wideLogoOnly" />
+      <VisualElements DisplayName="Monsieur Vérité" Logo="logo.png" SmallLogo="smalllogo.png" Description="获取你的屏幕截图并保存到本地" ForegroundText="light" BackgroundColor="#6A1422" ToastCapable="true">
+        <DefaultTile ShowName="wideLogoOnly" WideLogo="widelogo.jpg" ShortName="Monsieur Vérité" />
         <SplashScreen Image="splashscreen.png" BackgroundColor="#6A1422" />
         <InitialRotationPreference>
           <Rotation Preference="portrait" />

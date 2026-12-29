@@ -59,11 +59,15 @@
     <Content Include="badgelogo.png" />
     <Content Include="css\default.css" />
     <Content Include="css\share.css" />
+    <Content Include="pages\share2.html" />
+    <Content Include="widelogo.jpg" />
+    <Content Include="images\howtouse-h264.mp4" />
     <Content Include="images\logo.png" />
     <Content Include="images\smalllogo.png" />
     <Content Include="images\splashscreen.png" />
     <Content Include="images\storelogo.png" />
     <Content Include="js\default.js" />
+    <Content Include="js\filenameFormat.js" />
     <Content Include="js\navigator.js" />
     <Content Include="js\share.js" />
     <Content Include="logo.png" />

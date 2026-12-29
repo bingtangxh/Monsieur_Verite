@@ -3,7 +3,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <meta charset="utf-8" />
-    <title>Monsieur Verite</title>
+    <title>Monsieur Vérité</title>
 
     <!-- WinJS 引用 -->
     <link href="//Microsoft.WinJS.1.0/css/ui-dark.css" rel="stylesheet" />
@@ -12,20 +12,62 @@
 
     <link href="/css/default.css" rel="stylesheet" />
     <link href="/pages/home/home.css" rel="stylesheet" />
+    <script src="/js/filenameFormat.js"></script>
     <script src="/pages/home/home.js"></script>
 </head>
 <body>
     <!-- 将加载和显示的内容。 -->
     <div class="fragment homepage">
-        <header aria-label="Header content" role="banner">
-            <button class="win-backbutton" aria-label="Back" disabled type="button"></button>
+        <header aria-label="页眉 Header" role="banner">
+            <button class="win-backbutton" aria-label="返回 Back" disabled type="button"></button>
             <h1 class="titlearea win-type-ellipsis">
-                <span class="pagetitle">欢迎使用 Monsieur Verite!</span>
+                <span class="pagetitle">Monsieur Vérité</span>
             </h1>
         </header>
-        <section aria-label="Main content" role="main">
-            <p></p>
+        <section aria-label="Settings and instructions 设置与使用说明" role="main">
+            <form class="filenameSettings">
+                <h2>Screenshot Filename 截图文件名</h2>
+                <label for="filenameTemplate">Filename Format 文件名格式</label>
+                <input id="filenameTemplate" name="filenameTemplate" type="text" maxlength="180" spellcheck="false" autocomplete="off" aria-describedby="filenameHelp filenameVariables filenamePreview filenameStatus" />
+                <p id="filenameHelp">Use the variables below with your own text, hyphens and underscores. The image extension is added automatically.<br />使用下列变量，自由组合文字、连字符和下划线。图片扩展名会自动添加。</p>
+                <p id="filenameVariables"><code>{year}</code> 年 (2026) · <code>{month}</code> 月 (01–12) · <code>{day}</code> 日 (01–31)<br /><code>{hour}</code> 时 (00–23) · <code>{minute}</code> 分 (00–59) · <code>{second}</code> 秒 (00–59)</p>
+                <p>Uses local time: a four-digit year and two digits for other fields.<br />时间采用本地时间；年份为四位，其余字段为两位。</p>
+                <p>For example: <code>Screenshot_{year}-{month}-{day}_{hour}-{minute}-{second}</code></p>
+                <fieldset class="imageFormats">
+                    <legend>Image Format 图片格式</legend>
+                    <label><input type="radio" name="imageFormat" value="png" checked="checked" /> PNG — Lossless 无损</label>
+                    <label><input type="radio" name="imageFormat" value="jpg" /> JPG — Lossy compression 有损压缩</label>
+                    <label><input type="radio" name="imageFormat" value="bmp" /> BMP — Uncompressed, larger files 不压缩，文件较大</label>
+                </fieldset>
+                <p id="filenamePreview" class="filenamePreview" aria-live="polite"></p>
+                <button type="submit">Save 保存</button>
+                <p id="filenameStatus" role="status" aria-live="polite"></p>
+                <p>Changes apply to the next screenshot. Duplicate names receive a number to keep existing files.<br />保存后对下一次截图生效。重名时自动添加编号，避免覆盖已有文件。</p>
+            </form>
+            <aside class="usageInstructions" aria-labelledby="usageTitle">
+                <button id="showDemo" type="button" aria-haspopup="true" aria-controls="demoFlyout">Demo 示范</button>
+                <div lang="en">
+                    <h2 id="usageTitle">How to use</h2>
+                    <p>After installing Monsieur Vérité, you can share screenshots from any app with it.</p>
+                    <p>Swipe in from the right edge of the screen to open the Charms bar, then select the Share charm (or press Windows + H). Choose to share a screenshot with Monsieur Vérité. The app may share an in-app link, a game score or other content by default, so make sure you select the screenshot as the content to share.</p>
+                    <p>Monsieur Vérité will then automatically save the screenshot to the Monsieur Verite folder in your Pictures library.</p>
+                </div>
+                <div class="usageChinese" lang="zh-CN">
+                    <h2>使用方法</h2>
+                    <p>当你安装 Monsieur Vérité 之后，你就可以向本应用程序共享任意应用的屏幕截图了。</p>
+                    <p>从右侧滑动唤出 Charm 栏，然后点击“共享”超级按钮（或者直接按下 Windows + H 键），然后将屏幕截图选择共享给 Monsieur Vérité （可能默认共享的是应用内链接或者战绩等，你需要选择一个共享的内容，选择的应当是屏幕截图）。</p>
+                    <p>然后，Monsieur Vérité 就会自动将屏幕截图保存到图片库的 Monsieur Verite 文件夹了。</p>
+                </div>
+            </aside>
         </section>
+        <div id="demoFlyout" class="demoFlyout" data-win-control="WinJS.UI.Flyout" aria-label="Demo 示范">
+            <div class="demoVideoFrame">
+                <video id="demoVideo" class="usageVideo" controls="controls" preload="none" aria-label="How-to video 使用方法演示视频">
+                    Video playback is not supported. Please read the instructions on the home page.<br />无法播放视频，请阅读主页上的使用说明。
+                </video>
+            </div>
+            <p id="demoStatus" role="status" aria-live="polite"></p>
+        </div>
     </div>
 </body>
 </html>
